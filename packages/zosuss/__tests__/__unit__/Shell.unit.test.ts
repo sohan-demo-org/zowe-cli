@@ -10,6 +10,7 @@
 */
 
 /* eslint-disable jest/expect-expect */
+import { ImperativeError } from "@zowe/imperative";
 import { Client } from "ssh2";
 import { Shell } from "../../src/Shell";
 import { SshSession } from "../../src/SshSession";
@@ -97,6 +98,19 @@ describe("Shell", () => {
         await Shell.executeSsh(fakeSshSession, command, stdoutHandler);
 
         checkMockFunctionsWithCommand(command);
+    });
+
+    it("Should reject and close the connection when the server refuses the shell channel", async () => {
+        const refusal = new Error("(SSH) Channel open failure");
+        mockShell.mockImplementationOnce(() => undefined);
+        const result = Shell.executeSsh(fakeSshSession, "commandtest", stdoutHandler);
+        const [callback] = mockShell.mock.calls[0];
+
+        expect(() => callback(refusal)).not.toThrow();
+        await expect(result).rejects.toThrow(ImperativeError);
+        await expect(result).rejects.toThrow(ZosUssMessages.unexpected.message + ":\n" + refusal.message);
+        expect(mockClient.end).toHaveBeenCalledTimes(1);
+        expect(stdoutHandler).not.toHaveBeenCalled();
     });
 
     it("Should execute ssh command with privateKey", async () => {

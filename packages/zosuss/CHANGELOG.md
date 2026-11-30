@@ -2,6 +2,10 @@
 
 All notable changes to the Zowe z/OS USS SDK package will be documented in this file.
 
+## Recent Changes
+
+- BugFix: Fixed SSH shell execution to report an error instead of crashing when the server refuses to open a shell channel. [#2900](https://github.com/zowe/zowe-cli/issues/2900)
+
 ## `8.42.0`
 
 - Enhancement: Added read-only SSH trust checks against `~/.ssh/known_hosts`, the file OpenSSH uses to remember trusted SSH server public keys. [#2984](https://github.com/zowe/zowe-cli/pull/2984)
