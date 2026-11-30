@@ -213,10 +213,40 @@ export class Shell {
         cwd: string,
         stdoutHandler: (data: string) => void
     ): Promise<number> {
-        // Escape cwd to prevent command injection
-        const escapedCwd = `'${cwd.replaceAll("'", String.raw`'\''`)}'`;
-        const cwdCommand = `cd ${escapedCwd} && ${command}`;
+        const cwdCommand = `cd ${this.formatCwd(cwd)} && ${command}`;
         return this.executeExec(session, cwdCommand, stdoutHandler);
+    }
+
+    /**
+     * Format a working directory as a `cd` argument that the remote shell cannot run as a command.
+     * A leading `~` or `~user` and `$NAME` / `${NAME}` references are still expanded, as they were
+     * before the value was quoted. One layer of surrounding quotes added by the caller is removed;
+     * a single-quoted value is used literally.
+     * @param cwd - Working directory
+     * @returns The quoted working directory
+     */
+    private static formatCwd(cwd: string): string {
+        const escapedQuote = String.raw`'\''`;
+        const dir = cwd.trim();
+        const inner = dir.slice(1, -1);
+        if (dir.length > 1 && dir.startsWith("'") && dir.endsWith("'") && !inner.replaceAll(escapedQuote, "").includes("'")) {
+            return this.quoteLiteral(inner.replaceAll(escapedQuote, "'"));
+        }
+        if (dir.length > 1 && dir.startsWith('"') && dir.endsWith('"') && !/["\\]/.test(inner)) {
+            return this.quoteExpandingVariables(inner) || "''";
+        }
+        const tilde = /^~[\w.-]*(?:\/|$)/.exec(dir)?.[0] ?? "";
+        return tilde + this.quoteExpandingVariables(dir.slice(tilde.length)) || "''";
+    }
+
+    private static quoteLiteral(text: string): string {
+        return `'${text.replaceAll("'", String.raw`'\''`)}'`;
+    }
+
+    private static quoteExpandingVariables(text: string): string {
+        return text.split(/(\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\}))/)
+            .map((part, index) => index % 2 === 1 ? `"${part}"` : part.length > 0 ? this.quoteLiteral(part) : "")
+            .join("");
     }
 
     /**
@@ -494,9 +524,7 @@ export class Shell {
         if (useExecMode) {
             return this.executeExecCwd(session, command, cwd, stdoutHandler);
         }
-        // Escape cwd to prevent command injection
-        const escapedCwd = `'${cwd.replaceAll("'", String.raw`'\''`)}'`;
-        const cwdCommand = `cd ${escapedCwd} && ${command}`;
+        const cwdCommand = `cd ${this.formatCwd(cwd)} && ${command}`;
         return this.executeSsh(session, cwdCommand, stdoutHandler, removeExtraCharactersFromOutput);
     }
 

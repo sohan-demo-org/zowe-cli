@@ -2,6 +2,10 @@
 
 All notable changes to the Zowe z/OS USS SDK package will be documented in this file.
 
+## Recent Changes
+
+- BugFix: Fixed an issue where `Shell.executeSshCwd` and `Shell.executeExecCwd` could not change to a working directory that starts with `~`, contains a `$NAME` environment variable, or is already wrapped in quotes. The working directory is still quoted so that it cannot run other commands. [#2734](https://github.com/zowe/zowe-cli/issues/2734)
+
 ## `8.42.0`
 
 - Enhancement: Added read-only SSH trust checks against `~/.ssh/known_hosts`, the file OpenSSH uses to remember trusted SSH server public keys. [#2984](https://github.com/zowe/zowe-cli/pull/2984)
