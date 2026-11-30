@@ -981,14 +981,16 @@ export class Upload {
             if (!options.attributes.fileShouldBeUploaded(localPath)) {
                 return;
             }
-            tempOptions.binary = options.attributes.getFileTransferMode(localPath, options.binary) === TransferMode.BINARY;
-            const remoteEncoding = options.attributes.getRemoteEncoding(localPath);
+            if (!options.binary) {
+                tempOptions.binary = options.attributes.getFileTransferMode(localPath, options.binary) === TransferMode.BINARY;
+                const remoteEncoding = options.attributes.getRemoteEncoding(localPath);
 
-            if (remoteEncoding === Tag.BINARY) tempOptions.encoding = undefined;
-            else if (remoteEncoding !== null) tempOptions.encoding = remoteEncoding;
+                if (remoteEncoding === Tag.BINARY) tempOptions.encoding = undefined;
+                else if (remoteEncoding !== null) tempOptions.encoding = remoteEncoding;
 
-            if (!tempOptions.binary) {
-                tempOptions.localEncoding = options.attributes.getLocalEncoding(localPath);
+                if (!tempOptions.binary) {
+                    tempOptions.localEncoding = options.attributes.getLocalEncoding(localPath);
+                }
             }
         } else if (options.filesMap?.fileNames.indexOf(path.basename(localPath)) > -1) {
             tempOptions.binary = options.filesMap.binary;
