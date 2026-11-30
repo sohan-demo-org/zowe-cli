@@ -361,6 +361,9 @@ Destination: %s",
     "message": "USS file downloaded successfully.
 Destination: %s",
   },
+  "ussFileUploadSkipped": Object {
+    "message": "USS file %s skipped as it is ignored by attributes.",
+  },
   "ussFileUploadedSuccessfully": Object {
     "message": "USS file uploaded successfully.",
   },
