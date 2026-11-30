@@ -258,12 +258,12 @@ export class Create {
                         break;
 
                     case "dirblk":
-                        // Validate non-zero if dsorg starts with "PS"
-                        if (tempOptions.dirblk !== 0 && tempOptions.dsorg.startsWith("PS")) {
+                        // Sequential data sets require zero directory blocks
+                        if (tempOptions.dirblk !== 0 && tempOptions.dsorg?.startsWith("PS")) {
                             throw new ImperativeError({ msg: ZosFilesMessages.invalidPSDsorgDirblkCombination.message });
                         }
                         // Validate non-zero if dsorg starts with "PO"
-                        if (tempOptions.dirblk === 0 && tempOptions.dsorg.startsWith("PO")) {
+                        if (tempOptions.dirblk === 0 && tempOptions.dsorg?.startsWith("PO")) {
                             throw new ImperativeError({ msg: ZosFilesMessages.invalidPODsorgDirblkCombination.message });
                         }
                         break;
