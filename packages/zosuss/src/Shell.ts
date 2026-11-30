@@ -227,7 +227,7 @@ export class Shell {
      */
     private static formatCwd(cwd: string): string {
         const escapedQuote = String.raw`'\''`;
-        const dir = cwd.trim();
+        const dir = cwd;
         const inner = dir.slice(1, -1);
         if (dir.length > 1 && dir.startsWith("'") && dir.endsWith("'") && !inner.replaceAll(escapedQuote, "").includes("'")) {
             return this.quoteLiteral(inner.replaceAll(escapedQuote, "'"));

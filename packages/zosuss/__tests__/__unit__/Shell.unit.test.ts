@@ -654,7 +654,7 @@ describe("Shell", () => {
 
         it.each([
             ["/u/user/my dir", "'/u/user/my dir'"],
-            ["  /tmp  ", "'/tmp'"],
+            ["/u/user/trailing space ", "'/u/user/trailing space '"],
             ["~", "~"],
             ["~/projects", "~/'projects'"],
             ["~ibmuser/projects", "~ibmuser/'projects'"],
