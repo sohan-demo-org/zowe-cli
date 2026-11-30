@@ -2,6 +2,10 @@
 
 All notable changes to the Zowe z/OS files SDK package will be documented in this file.
 
+## Recent Changes
+
+- BugFix: Fixed a crash when creating a data set with directory blocks specified but no data set organization. [#2893](https://github.com/zowe/zowe-cli/issues/2893)
+
 ## `8.44.0`
 
 - Enhancement: Added the `maxDecompressedResponseBytes` option to the `IDownloadSingleOptions` and `IDownloadOptions` interfaces to override the new 8 GiB limit on the decompressed size of a data set or USS file download. Exceeding the limit fails the download and leaves the output incomplete. [#3011](https://github.com/zowe/zowe-cli/pull/3011)

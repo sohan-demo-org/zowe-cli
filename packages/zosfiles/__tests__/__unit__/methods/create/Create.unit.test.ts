@@ -1135,6 +1135,12 @@ describe("Create data set  Validator", () => {
             expect(testOptions.secondary).toEqual(0);  // Should be changed during create validation to zOSMF default of 0
         });
 
+        it.each([0, 15])("should accept %i directory blocks when dsorg is omitted", (dirblk) => {
+            const testOptions = { dirblk, lrecl: 80, primary: 1 };
+            Create.dataSetValidateOptions(testOptions);
+            expect(testOptions).toEqual({ dirblk, lrecl: 80, primary: 1 });
+        });
+
         it("should fail when dsntype specified with invalid value", async () => {
             let error;
             try {
