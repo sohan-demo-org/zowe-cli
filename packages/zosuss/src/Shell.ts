@@ -232,8 +232,9 @@ export class Shell {
         if (dir.length > 1 && dir.startsWith("'") && dir.endsWith("'") && !inner.replaceAll(escapedQuote, "").includes("'")) {
             return this.quoteLiteral(inner.replaceAll(escapedQuote, "'"));
         }
-        if (dir.length > 1 && dir.startsWith('"') && dir.endsWith('"') && !/["\\]/.test(inner)) {
-            return this.quoteExpandingVariables(inner) || "''";
+        const doubleQuoted = dir.length > 1 && dir.startsWith('"') && dir.endsWith('"') ? this.quoteDoubleQuoted(inner) : undefined;
+        if (doubleQuoted !== undefined) {
+            return doubleQuoted;
         }
         const tilde = /^~[\w.-]*(?:\/|$)/.exec(dir)?.[0] ?? "";
         return tilde + this.quoteExpandingVariables(dir.slice(tilde.length)) || "''";
@@ -241,6 +242,33 @@ export class Shell {
 
     private static quoteLiteral(text: string): string {
         return `'${text.replaceAll("'", String.raw`'\''`)}'`;
+    }
+
+    /**
+     * Requote the contents of a double-quoted value the way the remote shell would read them:
+     * a backslash before `$`, a backtick, `"` or `\\` makes that character literal.
+     * @param inner - Text between the double quotes
+     * @returns The quoted text, or undefined if the quotes do not wrap the whole value
+     */
+    private static quoteDoubleQuoted(inner: string): string | undefined {
+        const parts: string[] = [];
+        let literal = "";
+        for (let i = 0; i < inner.length; i++) {
+            const variable = inner[i] === "$" ? /^\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})/.exec(inner.slice(i))?.[0] : undefined;
+            if (inner[i] === "\\" && i + 1 < inner.length && "$`\"\\\n".includes(inner[i + 1])) {
+                literal += inner[++i];
+            } else if (inner[i] === '"' || inner[i] === "\\" && i === inner.length - 1) {
+                return undefined;
+            } else if (variable) {
+                parts.push(this.quoteLiteral(literal), `"${variable}"`);
+                literal = "";
+                i += variable.length - 1;
+            } else {
+                literal += inner[i];
+            }
+        }
+        parts.push(this.quoteLiteral(literal));
+        return parts.filter((part) => part !== "''").join("") || "''";
     }
 
     private static quoteExpandingVariables(text: string): string {
