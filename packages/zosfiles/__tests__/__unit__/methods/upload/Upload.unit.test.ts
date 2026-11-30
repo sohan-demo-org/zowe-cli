@@ -25,7 +25,7 @@ import { Utilities } from "../../../../src/methods/utilities/Utilities";
 import { ZosFilesUtils } from "../../../../src/utils/ZosFilesUtils";
 import { stripNewLines } from "../../../../../../__tests__/__src__/TestUtils";
 import { Create } from "../../../../src/methods/create";
-import { Tag, TransferMode, ZosFilesMessages } from "../../../../src";
+import { Tag, TransferMode, ZosFilesAttributes, ZosFilesMessages } from "../../../../src";
 import { CLIENT_PROPERTY } from "../../../../src/doc/types/ZosmfRestClientProperties";
 import { Readable } from "stream";
 
@@ -44,6 +44,44 @@ describe("z/OS Files - Upload", () => {
 
     let response: IZosFilesResponse;
     let error: any;
+
+    describe("uploadFile with .zosattributes", () => {
+        const localPath = "test.bin";
+        const ussPath = "/u/test/test.bin";
+        let fileToUssFileSpy: jest.SpyInstance;
+
+        beforeEach(() => {
+            fileToUssFileSpy = jest.spyOn(Upload, "fileToUssFile").mockResolvedValue(undefined);
+        });
+
+        afterEach(() => {
+            fileToUssFileSpy.mockRestore();
+        });
+
+        it("should keep explicit binary mode and skip attribute encodings", async () => {
+            const attributes = new ZosFilesAttributes("* ISO8859-1 IBM-1047");
+            const options = { attributes, binary: true };
+
+            await Upload.uploadFile(dummySession, localPath, ussPath, options);
+
+            expect(fileToUssFileSpy).toHaveBeenCalledWith(dummySession, localPath, ussPath, options);
+        });
+
+        it("should still skip files ignored by attributes in binary mode", async () => {
+            const attributes = new ZosFilesAttributes("* -");
+
+            expect(await Upload.uploadFile(dummySession, localPath, ussPath, { attributes, binary: true })).toBeUndefined();
+            expect(fileToUssFileSpy).not.toHaveBeenCalled();
+        });
+
+        it("should propagate a binary upload error", async () => {
+            const attributes = new ZosFilesAttributes("* ISO8859-1 IBM-1047");
+            const uploadError = new Error("Upload failed");
+            fileToUssFileSpy.mockRejectedValueOnce(uploadError);
+
+            await expect(Upload.uploadFile(dummySession, localPath, ussPath, { attributes, binary: true })).rejects.toBe(uploadError);
+        });
+    });
 
     describe("fileToDataset", () => {
         const dataSetSpy = jest.spyOn(Upload as any, "pathToDataSet");
