@@ -652,6 +652,40 @@ describe("Shell", () => {
             expect(result).toBe(0);
         });
 
+        it.each([
+            ["/u/user/my dir", "'/u/user/my dir'"],
+            ["/u/user/trailing space ", "'/u/user/trailing space '"],
+            ["~", "~"],
+            ["~/projects", "~/'projects'"],
+            ["~ibmuser/projects", "~ibmuser/'projects'"],
+            ["$HOME/projects", `"$HOME"'/projects'`],
+            ["${HOME}/x/$USER", `"\${HOME}"'/x/'"$USER"`],
+            ["\"/u/user/my dir\"", "'/u/user/my dir'"],
+            ["\"$HOME/projects\"", `"$HOME"'/projects'`],
+            ["\"~/projects\"", "'~/projects'"],
+            [String.raw`"/u/a\"b"`, `'/u/a"b'`],
+            [String.raw`"/u/\$HOME/x"`, "'/u/$HOME/x'"],
+            [String.raw`"$HOME/a\\b\c"`, String.raw`"$HOME"'/a\b\c'`],
+            [String.raw`"/u/a\"`, String.raw`'"/u/a\"'`],
+            ["'/u/user/$HOME'", "'/u/user/$HOME'"],
+            ["'dir'\\''with'\\''quotes'", "'dir'\\''with'\\''quotes'"],
+            ["dir'with'quotes", "'dir'\\''with'\\''quotes'"],
+            ["/tmp; rm -rf ~", "'/tmp; rm -rf ~'"],
+            ["test'dir$(sleep 5)`whoami`", "'test'\\''dir$(sleep 5)`whoami`'"],
+            ["/tmp/$(whoami)/${PATH:-x}", "'/tmp/$(whoami)/${PATH:-x}'"],
+            ["''", "''"]
+        ])("Should format cwd %j as %s using exec mode", async (cwd, expected) => {
+            await Shell.executeExecCwd(fakeSshSession, "pwd", cwd, stdoutHandler);
+
+            expect(mockExec).toHaveBeenCalledWith(`cd ${expected} && pwd`, expect.any(Function));
+        });
+
+        it("Should format cwd the same way using shell mode", async () => {
+            await Shell.executeSshCwd(fakeSshSession, "pwd", "~/my dir", stdoutHandler);
+
+            expect(mockStreamWrite.mock.calls[0][0]).toContain("\ncd ~/'my dir' && pwd\n");
+        });
+
         it("Should call executeExec when useExecMode is true in executeSsh", async () => {
             const command = "echo test";
             const result = await Shell.executeSsh(fakeSshSession, command, stdoutHandler, false, true);

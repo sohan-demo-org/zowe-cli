@@ -29,7 +29,8 @@ export const SshDefinition: ICommandDefinition = {
     options: [
         {
             name: "cwd",
-            description: "Working directory in which to execute the command.",
+            description: "Working directory in which to execute the command. A leading ~ and $NAME or ${NAME} variables are " +
+                "expanded by the remote shell. To use the value literally, wrap it in single quotes.",
             type: "string"
         },
         {
