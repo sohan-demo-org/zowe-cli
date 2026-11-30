@@ -285,6 +285,14 @@ export const ZosFilesMessages: { [key: string]: IMessageDefinition } = {
     },
 
     /**
+     * Message indicating that the uss file upload was skipped because it is ignored by attributes
+     * @type {IMessageDefinition}
+     */
+    ussFileUploadSkipped: {
+        message: "USS file %s skipped as it is ignored by attributes."
+    },
+
+    /**
      * Message indicating that the uss directory was uploaded successfully
      * @type {IMessageDefinition}
      */

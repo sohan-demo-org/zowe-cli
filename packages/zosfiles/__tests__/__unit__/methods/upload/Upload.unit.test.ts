@@ -2854,6 +2854,23 @@ describe("z/OS Files - Upload", () => {
                 expect(chtagSpy).toHaveBeenCalledWith(dummySession, `${dsName}/asciifile`, Tag.TEXT, "ISO8859-1", undefined, expectedTsoAcct,
                     expectedTsoProc);
             });
+
+            it("should return a skipped IZosFilesResponse when uploadFile ignores a file via attributes", async () => {
+                const localPath = path.normalize(path.join(testPath, "ignoreme.log"));
+                attributesMock.fileShouldBeUploaded = jest.fn(() => false);
+
+                USSresponse = await Upload.uploadFile(dummySession, localPath, `${dsName}/ignoreme.log`, {
+                    attributes: attributesMock
+                });
+
+                expect(attributesMock.fileShouldBeUploaded).toHaveBeenCalledWith(localPath);
+                expect(fileToUssFileSpy).not.toHaveBeenCalled();
+                expect(USSresponse).toEqual({
+                    success: true,
+                    commandResponse: `USS file ${localPath} skipped as it is ignored by attributes.`,
+                    apiResponse: {}
+                });
+            });
         });
     });
 });

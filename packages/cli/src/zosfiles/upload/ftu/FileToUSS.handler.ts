@@ -63,8 +63,10 @@ export default class FileToUSSHandler extends ZosFilesBaseHandler {
             uploadOptions
         );
 
-        const formatMessage = TextUtils.prettyJson(response.apiResponse);
-        commandParameters.response.console.log(formatMessage);
+        if (response?.apiResponse && Object.keys(response.apiResponse).length > 0) {
+            const formatMessage = TextUtils.prettyJson(response.apiResponse);
+            commandParameters.response.console.log(formatMessage);
+        }
         return response;
     }
 }

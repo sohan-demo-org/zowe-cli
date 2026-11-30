@@ -275,5 +275,71 @@ describe("Upload file-to-uss handler", () => {
             expect(apiMessage).toMatchSnapshot();
             expect(logMessage).toMatchSnapshot();
         });
+
+        it("should handle a skipped file when ignored by .zosattributes without crashing", async () => {
+            const handlerReq = require("../../../../../src/zosfiles/upload/ftu/FileToUSS.handler");
+            const handler = new handlerReq.default();
+            const inputfile = "app.log";
+            const USSFileName = "/u/user1/app.log";
+            let zosAttributes: any;
+
+            let error;
+            let jsonObj;
+            let logMessage = "";
+
+            jest.spyOn(ZosFilesAttributes, "loadFromFile").mockImplementation(() => {
+                zosAttributes = Object.create(ZosFilesAttributes.prototype);
+                zosAttributes.attributes = new Map([
+                    ["*.log", { ignore: true }]
+                ]);
+                zosAttributes.basePath = undefined;
+                return zosAttributes;
+            });
+            Upload.uploadFile = jest.fn(async () => ({
+                success: true,
+                commandResponse: `USS file ${inputfile} skipped as it is ignored by attributes.`,
+                apiResponse: {}
+            }));
+
+            try {
+                await handler.process({
+                    arguments: {
+                        $0: "fake",
+                        _: ["fake"],
+                        inputfile,
+                        USSFileName,
+                        ...UNIT_TEST_ZOSMF_PROF_OPTS
+                    },
+                    response: {
+                        data: {
+                            setMessage: jest.fn(),
+                            setObj: jest.fn((setObjArgs) => {
+                                jsonObj = setObjArgs;
+                            })
+                        },
+                        console: {
+                            log: jest.fn((logArgs) => {
+                                logMessage += "\n" + logArgs;
+                            })
+                        },
+                        progress: {
+                            startBar: jest.fn(),
+                            endBar: jest.fn()
+                        }
+                    }
+                } as any);
+            } catch (e) {
+                error = e;
+            }
+
+            expect(error).toBeUndefined();
+            expect(Upload.uploadFile).toHaveBeenCalledTimes(1);
+            expect(jsonObj).toEqual({
+                success: true,
+                commandResponse: `USS file ${inputfile} skipped as it is ignored by attributes.`,
+                apiResponse: {}
+            });
+            expect(logMessage).toBe(`\nUSS file ${inputfile} skipped as it is ignored by attributes.`);
+        });
     });
 });

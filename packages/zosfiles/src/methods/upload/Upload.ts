@@ -32,7 +32,7 @@ import { Utilities, Tag } from "../utilities";
 import { Readable } from "stream";
 import { CLIENT_PROPERTY } from "../../doc/types/ZosmfRestClientProperties";
 import { TransferMode } from "../../utils/ZosFilesAttributes";
-import { inspect } from "util";
+import { format, inspect } from "util";
 
 export class Upload {
 
@@ -979,7 +979,11 @@ export class Upload {
         const tempOptions: IUploadOptions = { ...options };
         if (options.attributes) {
             if (!options.attributes.fileShouldBeUploaded(localPath)) {
-                return;
+                return {
+                    success: true,
+                    commandResponse: format(ZosFilesMessages.ussFileUploadSkipped.message, localPath),
+                    apiResponse: {}
+                };
             }
             tempOptions.binary = options.attributes.getFileTransferMode(localPath, options.binary) === TransferMode.BINARY;
             const remoteEncoding = options.attributes.getRemoteEncoding(localPath);
